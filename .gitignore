@@ -1,0 +1,10 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+backend.hcl
+crash.log
+.terraform.lock.hcl.bak
+sbom.cdx.json
+__pycache__/
+.terraform.lock.hcl

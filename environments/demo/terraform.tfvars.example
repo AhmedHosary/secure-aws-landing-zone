@@ -1,0 +1,5 @@
+region              = "eu-central-1"
+budget_alert_emails = ["you@example.com"]
+# From bootstrap outputs, to enable the GitHub deploy role:
+# github_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+# github_repository        = "your-user/secure-aws-landing-zone"

@@ -1,0 +1,101 @@
+# Each control: what it is, where it is implemented, which test proves it, and
+# the clauses it supports. ISO/IEC 27001:2022 Annex A and Saudi NCA Essential
+# Cybersecurity Controls (ECC) subdomains. tools/control_report.py checks that
+# every referenced resource and test exists and writes docs/controls.md.
+controls:
+  - id: LOG-01
+    title: Multi-region CloudTrail with log file validation
+    resource: modules/logging/main.tf:aws_cloudtrail.this
+    test: cloudtrail_settings
+    iso27001: ["8.15 Logging", "8.16 Monitoring activities"]
+    nca_ecc: ["2-12 Event logs and monitoring"]
+  - id: LOG-02
+    title: Audit logs encrypted with a rotated KMS key
+    resource: modules/logging/main.tf:aws_kms_key.logs
+    test: cloudtrail_settings
+    iso27001: ["8.24 Use of cryptography"]
+    nca_ecc: ["2-8 Cryptography"]
+  - id: LOG-03
+    title: Log bucket private, versioned, TLS only, retention enforced
+    resource: modules/logging/main.tf:aws_s3_bucket_policy.logs
+    test: log_bucket_is_private_and_encrypted
+    iso27001: ["5.15 Access control", "8.15 Logging"]
+    nca_ecc: ["2-7 Data and information protection", "2-12 Event logs and monitoring"]
+  - id: GRD-01
+    title: Account-wide S3 public access block
+    resource: modules/guardrails/main.tf:aws_s3_account_public_access_block.this
+    test: account_guardrails
+    iso27001: ["8.3 Information access restriction"]
+    nca_ecc: ["2-7 Data and information protection"]
+  - id: GRD-02
+    title: EBS encryption by default
+    resource: modules/guardrails/main.tf:aws_ebs_encryption_by_default.this
+    test: account_guardrails
+    iso27001: ["8.24 Use of cryptography"]
+    nca_ecc: ["2-8 Cryptography"]
+  - id: GRD-03
+    title: Strong IAM password policy
+    resource: modules/guardrails/main.tf:aws_iam_account_password_policy.this
+    test: account_guardrails
+    iso27001: ["5.17 Authentication information"]
+    nca_ecc: ["2-2 Identity and access management"]
+  - id: GRD-04
+    title: IAM Access Analyzer finds resources shared outside the account
+    resource: modules/guardrails/main.tf:aws_accessanalyzer_analyzer.this
+    test: null
+    iso27001: ["5.18 Access rights"]
+    nca_ecc: ["2-2 Identity and access management"]
+  - id: IAM-01
+    title: Human access only through roles with MFA, no IAM user keys
+    resource: modules/iam/main.tf:aws_iam_role.auditor
+    test: human_roles_require_mfa
+    iso27001: ["8.5 Secure authentication"]
+    nca_ecc: ["2-2 Identity and access management"]
+  - id: IAM-02
+    title: Break-glass admin role, MFA and one-hour sessions
+    resource: modules/iam/main.tf:aws_iam_role.break_glass
+    test: human_roles_require_mfa
+    iso27001: ["8.2 Privileged access rights"]
+    nca_ecc: ["2-2 Identity and access management"]
+  - id: IAM-03
+    title: Permissions boundary denies audit tampering, IAM users and other regions
+    resource: modules/iam/main.tf:aws_iam_policy.boundary
+    test: boundary_blocks_audit_tampering
+    iso27001: ["8.2 Privileged access rights", "5.15 Access control"]
+    nca_ecc: ["2-2 Identity and access management"]
+  - id: IAM-04
+    title: Pipeline deploys through GitHub OIDC, one repository and protected environment, no stored keys
+    resource: modules/iam/main.tf:aws_iam_role.deploy
+    test: deploy_role_is_scoped_to_one_repo_environment
+    iso27001: ["8.32 Change management", "5.17 Authentication information"]
+    nca_ecc: ["2-2 Identity and access management"]
+  - id: IAM-05
+    title: Wildcard admin rejected for workload permissions
+    resource: modules/iam/variables.tf:workload_actions
+    test: wildcard_admin_rejected_for_workloads
+    iso27001: ["8.2 Privileged access rights"]
+    nca_ecc: ["2-2 Identity and access management"]
+  - id: NET-01
+    title: Private-only VPC, no public IPs, locked default security group
+    resource: modules/network/main.tf:aws_default_security_group.this
+    test: network_is_private_only
+    iso27001: ["8.20 Networks security", "8.22 Segregation of networks"]
+    nca_ecc: ["2-5 Networks security management"]
+  - id: NET-02
+    title: VPC flow logs to the central log bucket
+    resource: modules/network/main.tf:aws_flow_log.this
+    test: network_is_private_only
+    iso27001: ["8.15 Logging", "8.16 Monitoring activities"]
+    nca_ecc: ["2-12 Event logs and monitoring"]
+  - id: OPS-01
+    title: Monthly budget alerts and one-command teardown
+    resource: modules/budget/main.tf:aws_budgets_budget.monthly
+    test: null
+    iso27001: ["5.23 Information security for use of cloud services"]
+    nca_ecc: []
+  - id: SDL-01
+    title: Pipeline blocks misconfigurations, leaked secrets and known CVEs before deploy
+    resource: .github/workflows/ci.yml
+    test: null
+    iso27001: ["8.8 Management of technical vulnerabilities", "8.9 Configuration management", "8.28 Secure coding"]
+    nca_ecc: ["2-10 Vulnerabilities management"]

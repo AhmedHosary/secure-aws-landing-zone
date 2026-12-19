@@ -33,11 +33,29 @@ resource "aws_s3_bucket_versioning" "state" {
   }
 }
 
+# Customer managed key for the state bucket, so key use is logged and can be revoked.
+resource "aws_kms_key" "state" {
+  description             = "Terraform state encryption"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AccountAdmin"
+      Effect    = "Allow"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+      Action    = "kms:*"
+      Resource  = "*"
+    }]
+  })
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   bucket = aws_s3_bucket.state.id
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "aws:kms"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.state.arn
     }
     bucket_key_enabled = true
   }
@@ -89,3 +107,4 @@ resource "aws_iam_openid_connect_provider" "github" {
 
 output "state_bucket" { value = aws_s3_bucket.state.id }
 output "github_oidc_provider_arn" { value = aws_iam_openid_connect_provider.github.arn }
+output "state_kms_key_arn" { value = aws_kms_key.state.arn }
